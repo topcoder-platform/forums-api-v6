@@ -454,7 +454,7 @@ export class ForumsModerationService {
   private async hasActiveIpBan(trustedClientIp: string): Promise<boolean> {
     const rows = await this.db.$queryRaw<{ id: string }[]>(Prisma.sql`
       SELECT id
-      FROM "IpBan"
+      FROM "forums"."IpBan"
       WHERE "removedAt" IS NULL
         AND "ipAddress" = host(${trustedClientIp}::inet)
       LIMIT 1

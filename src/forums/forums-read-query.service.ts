@@ -164,13 +164,13 @@ export class ForumsReadQueryService {
         AND t."deletedAt" IS NULL
         AND EXISTS (
           SELECT 1
-          FROM "Topic" parent_topic
+          FROM "forums"."Topic" parent_topic
           WHERE parent_topic.id = ${parentTopicId}
             AND parent_topic."deletedAt" IS NULL
             AND NOT EXISTS (
               SELECT 1
-              FROM "TopicClosure" parent_closure
-              INNER JOIN "Topic" deleted_ancestor
+              FROM "forums"."TopicClosure" parent_closure
+              INNER JOIN "forums"."Topic" deleted_ancestor
                 ON deleted_ancestor.id = parent_closure."ancestorTopicId"
               WHERE parent_closure."descendantTopicId" = parent_topic.id
                 AND parent_closure."ancestorTopicId" <> parent_topic.id
@@ -205,8 +205,8 @@ export class ForumsReadQueryService {
         AND t."deletedAt" IS NULL
         AND NOT EXISTS (
           SELECT 1
-          FROM "TopicClosure" topic_closure
-          INNER JOIN "Topic" deleted_ancestor
+          FROM "forums"."TopicClosure" topic_closure
+          INNER JOIN "forums"."Topic" deleted_ancestor
             ON deleted_ancestor.id = topic_closure."ancestorTopicId"
           WHERE topic_closure."descendantTopicId" = t.id
             AND topic_closure."ancestorTopicId" <> t.id
@@ -254,7 +254,7 @@ export class ForumsReadQueryService {
         reaction_stats."thumbsUpCount",
         reaction_stats."thumbsDownCount",
         reaction_stats."viewerReaction"
-      FROM "Post" p
+      FROM "forums"."Post" p
       LEFT JOIN LATERAL (
         SELECT
           COUNT(*) FILTER (
@@ -266,7 +266,7 @@ export class ForumsReadQueryService {
           MAX(post_reaction.reaction::text) FILTER (
             WHERE post_reaction."memberId" = CAST(${memberId} AS text)
           ) AS "viewerReaction"
-        FROM "PostReaction" post_reaction
+        FROM "forums"."PostReaction" post_reaction
         WHERE post_reaction."postId" = p.id
       ) reaction_stats ON true
       WHERE p."topicId" = ${topicId}
@@ -378,24 +378,24 @@ export class ForumsReadQueryService {
           WHEN read_state."lastReadAt" IS NULL THEN true
           ELSE read_state."lastReadAt" < latest."latestActivityAt"
         END AS unread
-      FROM "Topic" t
+      FROM "forums"."Topic" t
       LEFT JOIN LATERAL (
         SELECT COUNT(*)::integer AS "postsCount"
-        FROM "Post" count_post
+        FROM "forums"."Post" count_post
         WHERE count_post."topicId" = t.id
           AND count_post."deletedAt" IS NULL
       ) post_stats ON true
       LEFT JOIN LATERAL (
         SELECT COUNT(*)::integer AS "viewsCount"
-        FROM "TopicReadState" topic_view
+        FROM "forums"."TopicReadState" topic_view
         WHERE topic_view."topicId" = t.id
       ) view_stats ON true
-      LEFT JOIN "TopicWatch" watch_state
+      LEFT JOIN "forums"."TopicWatch" watch_state
         ON watch_state."topicId" = t.id
         AND watch_state."memberId" = CAST(${memberId} AS text)
       LEFT JOIN LATERAL (
         SELECT LEFT(starter_post.content, 280) AS "starterPostExcerpt"
-        FROM "Post" starter_post
+        FROM "forums"."Post" starter_post
         WHERE starter_post."topicId" = t.id
           AND starter_post."deletedAt" IS NULL
           AND starter_post.content IS NOT NULL
@@ -405,7 +405,7 @@ export class ForumsReadQueryService {
       LEFT JOIN LATERAL (
         SELECT COUNT(DISTINCT participant_post."authorMemberId")::integer
           AS "participantsCount"
-        FROM "Post" participant_post
+        FROM "forums"."Post" participant_post
         WHERE participant_post."topicId" = t.id
           AND participant_post."deletedAt" IS NULL
       ) participant_stats ON true
@@ -428,7 +428,7 @@ export class ForumsReadQueryService {
               ORDER BY participant_post."createdAt" DESC, participant_post.id DESC
             ))[1] AS "authorHandle",
             MIN(participant_post."createdAt") AS "firstActivityAt"
-          FROM "Post" participant_post
+          FROM "forums"."Post" participant_post
           WHERE participant_post."topicId" = t.id
             AND participant_post."deletedAt" IS NULL
           GROUP BY participant_post."authorMemberId"
@@ -442,13 +442,13 @@ export class ForumsReadQueryService {
           latest_post."authorMemberId" AS "latestPostAuthorMemberId",
           latest_post."authorHandle" AS "latestPostAuthorHandle",
           latest_post."createdAt" AS "latestActivityAt"
-        FROM "Post" latest_post
+        FROM "forums"."Post" latest_post
         WHERE latest_post."topicId" = t.id
           AND latest_post."deletedAt" IS NULL
         ORDER BY latest_post."createdAt" DESC, latest_post.id DESC
         LIMIT 1
       ) latest ON true
-      LEFT JOIN "TopicReadState" read_state
+      LEFT JOIN "forums"."TopicReadState" read_state
         ON read_state."topicId" = t.id
         AND read_state."memberId" = CAST(${memberId} AS text)
       WHERE ${whereClause}
@@ -475,13 +475,13 @@ export class ForumsReadQueryService {
     const rows = await client.$queryRaw<{ active: boolean }[]>(Prisma.sql`
       SELECT EXISTS (
         SELECT 1
-        FROM "Topic" active_topic
+        FROM "forums"."Topic" active_topic
         WHERE active_topic.id = ${topicId}
           AND active_topic."deletedAt" IS NULL
           AND NOT EXISTS (
             SELECT 1
-            FROM "TopicClosure" active_topic_closure
-            INNER JOIN "Topic" deleted_ancestor
+            FROM "forums"."TopicClosure" active_topic_closure
+            INNER JOIN "forums"."Topic" deleted_ancestor
               ON deleted_ancestor.id = active_topic_closure."ancestorTopicId"
             WHERE active_topic_closure."descendantTopicId" = active_topic.id
               AND active_topic_closure."ancestorTopicId" <> active_topic.id
