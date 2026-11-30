@@ -50,7 +50,7 @@ export class PublicForumsQueryService {
       AND t."challengeId" IS NULL AND t."deletedAt" IS NULL AND ${role}
       AND NOT EXISTS (SELECT 1 FROM "forums"."PublicForumCategory" c WHERE c."topicId" = t.id)
       AND NOT EXISTS (
-        SELECT 1 FROM "TopicClosure" c JOIN "Topic" a ON a.id = c."ancestorTopicId"
+        SELECT 1 FROM "forums"."TopicClosure" c JOIN "forums"."Topic" a ON a.id = c."ancestorTopicId"
         WHERE c."descendantTopicId" = t.id AND a."deletedAt" IS NOT NULL
       )`;
   }
@@ -70,7 +70,7 @@ export class PublicForumsQueryService {
     // large catalog joins without changing which identifiers are equal.
     return this.db.$queryRaw<PublicCategoryRollup[]>(Prisma.sql`
       WITH visible_threads AS MATERIALIZED (
-        SELECT t.id COLLATE "C" AS id, t."parentTopicId" COLLATE "C" AS "parentTopicId" FROM "Topic" t
+        SELECT t.id COLLATE "C" AS id, t."parentTopicId" COLLATE "C" AS "parentTopicId" FROM "forums"."Topic" t
         WHERE ${this.visibleThreads(principal, categoryIds)}
       ), thread_counts AS (
         SELECT "parentTopicId", COUNT(*)::integer AS "topicsCount"
@@ -80,24 +80,24 @@ export class PublicForumsQueryService {
           COALESCE(BOOL_OR(${principal.memberId}::text IS NOT NULL AND p.id IS NOT NULL
             AND (r."lastReadAt" IS NULL OR p."createdAt" > r."lastReadAt")), false) AS unread
         FROM visible_threads t
-        LEFT JOIN "Post" p ON p."topicId" = t.id AND p."deletedAt" IS NULL
-        LEFT JOIN "TopicReadState" r ON r."topicId" = t.id AND r."memberId" = ${principal.memberId}::text
+        LEFT JOIN "forums"."Post" p ON p."topicId" = t.id AND p."deletedAt" IS NULL
+        LEFT JOIN "forums"."TopicReadState" r ON r."topicId" = t.id AND r."memberId" = ${principal.memberId}::text
         GROUP BY t."parentTopicId"
       ), totals AS (
         SELECT c."ancestorTopicId" COLLATE "C" AS "categoryId", SUM(t."topicsCount")::integer AS "topicsCount",
           SUM(p."postsCount")::integer AS "postsCount", BOOL_OR(p.unread) AS unread
         FROM thread_counts t JOIN post_counts p ON p."parentTopicId" = t."parentTopicId"
-        JOIN "TopicClosure" c ON c."descendantTopicId" = t."parentTopicId"
+        JOIN "forums"."TopicClosure" c ON c."descendantTopicId" = t."parentTopicId"
         WHERE c."ancestorTopicId" IN (${Prisma.join(categoryIds)})
         GROUP BY c."ancestorTopicId"
       ), direct_authors AS MATERIALIZED (
         SELECT DISTINCT ON (t."parentTopicId", p."authorMemberId" COLLATE "C")
           t."parentTopicId", p."authorMemberId" COLLATE "C" AS "authorMemberId", p."authorHandle", p."createdAt", p.id COLLATE "C" AS id
-        FROM visible_threads t JOIN "Post" p ON p."topicId" = t.id AND p."deletedAt" IS NULL
+        FROM visible_threads t JOIN "forums"."Post" p ON p."topicId" = t.id AND p."deletedAt" IS NULL
         ORDER BY t."parentTopicId", p."authorMemberId" COLLATE "C", p."createdAt" DESC, p.id COLLATE "C" DESC
       ), rollup_authors AS MATERIALIZED (
         SELECT c."ancestorTopicId" COLLATE "C" AS "categoryId", a.*
-        FROM direct_authors a JOIN "TopicClosure" c ON c."descendantTopicId" = a."parentTopicId"
+        FROM direct_authors a JOIN "forums"."TopicClosure" c ON c."descendantTopicId" = a."parentTopicId"
         WHERE c."ancestorTopicId" IN (${Prisma.join(categoryIds)})
       ), authors AS (
         SELECT DISTINCT ON ("categoryId", "authorMemberId") * FROM rollup_authors
@@ -159,11 +159,11 @@ export class PublicForumsQueryService {
       ? Prisma.sql`((${this.visibleThreads(principal, categoryIds)}) OR t.id IN (${Prisma.join(categoryIds)}))`
       : this.visibleThreads(principal, categoryIds);
     const watchFilter = watching
-      ? Prisma.sql`AND EXISTS (SELECT 1 FROM "TopicWatch" w WHERE w."topicId" = t.id AND w."memberId" = ${principal.memberId} AND w.watching = true)`
+      ? Prisma.sql`AND EXISTS (SELECT 1 FROM "forums"."TopicWatch" w WHERE w."topicId" = t.id AND w."memberId" = ${principal.memberId} AND w.watching = true)`
       : Prisma.empty;
     const searchFilter = search
       ? Prisma.sql`AND (STRPOS(LOWER(t.title), ${search}) > 0 OR EXISTS (
-          SELECT 1 FROM "Post" p WHERE p."topicId" = t.id AND p."deletedAt" IS NULL
+          SELECT 1 FROM "forums"."Post" p WHERE p."topicId" = t.id AND p."deletedAt" IS NULL
             AND STRPOS(LOWER(p.content), ${search}) > 0))`
       : Prisma.empty;
     const order =
@@ -177,9 +177,9 @@ export class PublicForumsQueryService {
     >(Prisma.sql`
       WITH candidates AS MATERIALIZED (
         SELECT t.id, t."createdAt", t."isAnnouncement",
-          (SELECT p."createdAt" FROM "Post" p WHERE p."topicId" = t.id AND p."deletedAt" IS NULL
+          (SELECT p."createdAt" FROM "forums"."Post" p WHERE p."topicId" = t.id AND p."deletedAt" IS NULL
             ORDER BY p."createdAt" DESC, p.id DESC LIMIT 1) AS "latestActivityAt"
-        FROM "Topic" t WHERE (${candidates}) ${watchFilter} ${searchFilter}
+        FROM "forums"."Topic" t WHERE (${candidates}) ${watchFilter} ${searchFilter}
       ), page AS (
         SELECT * FROM candidates ORDER BY ${order} LIMIT ${perPage} OFFSET ${offset}
       )
