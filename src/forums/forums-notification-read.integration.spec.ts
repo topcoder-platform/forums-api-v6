@@ -1,7 +1,7 @@
 import { INestApplication } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
 import { Test } from '@nestjs/testing';
-import * as request from 'supertest';
+import request from 'supertest';
 import { Post, PostReactionType, Topic } from '../../prisma/generated/client';
 import { DbService } from '../db/db.service';
 import { ChallengeAccessService } from './challenge-access.service';
@@ -137,7 +137,7 @@ function createSeededForumsDb(seed: SeededForumsData) {
         .map((value) => queryValueToString(value))
         .find((value) => topicById().has(value));
 
-      if (queryText.includes('FROM "IpBan"')) {
+      if (queryText.includes('FROM "forums"."IpBan"')) {
         const trustedClientIp = queryValueToString(values[0]);
         const ban = seed.ipBans.find(
           (ipBan) => !ipBan.removedAt && ipBan.ipAddress === trustedClientIp,
@@ -214,7 +214,7 @@ function createSeededForumsDb(seed: SeededForumsData) {
           );
       }
 
-      if (queryText.includes('FROM "Topic" t') && topicId) {
+      if (queryText.includes('FROM "forums"."Topic" t') && topicId) {
         const topic = topicById().get(topicId);
 
         return topic && isTopicActive(seed, topic.id)
