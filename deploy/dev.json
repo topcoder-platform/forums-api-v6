@@ -15,5 +15,8 @@
   "branch": "develop",
   "images": {
     "forums-api-v6": "forums-api-v6"
+  },
+  "imageUsers": {
+    "forums-api-v6": "app"
   }
 }
