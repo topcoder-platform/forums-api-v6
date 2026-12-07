@@ -261,7 +261,7 @@ but the `/moderation` endpoints require administrator role access for humans or
 
 ## Development
 
-The supported local and container runtime is Node.js 26.12.1 with pnpm 11.15.1.
+The supported local and container runtime is Node.js 26.13.1 with pnpm 11.15.1.
 The checked-in `.nvmrc` selects the required Node.js release.
 The production image installs Alpine's dynamically linked Node.js package and
 runs as an unprivileged application user so patched system libraries are used at
@@ -366,6 +366,5 @@ dependencies. Legacy glob tooling uses the tested adapter in
 Docker builds run lint, unit tests, and compatibility checks.
 
 Run the PostgreSQL integration suites with `TZ=UTC`, matching the container;
-the importer compares timestamp-without-time-zone columns in UTC. Provide the
-existing `options=-c%20search_path%3Dforums%2Cpublic` URL parameter when testing
-raw forum queries against a database whose default search path is `public`.
+the importer compares timestamp-without-time-zone columns in UTC. Raw forum queries use the
+dedicated `forums` schema explicitly.

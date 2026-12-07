@@ -6,7 +6,7 @@ import {
 import { ConfigService } from '@nestjs/config';
 import { Test } from '@nestjs/testing';
 import { Client } from 'pg';
-import * as request from 'supertest';
+import request from 'supertest';
 import { AppModule } from '../app.module';
 import { JwtService } from '../auth/jwt.service';
 import { DbService } from '../db/db.service';
@@ -44,7 +44,8 @@ integration('public forums PostgreSQL/HTTP access boundaries', () => {
     await sql.query(
       'TRUNCATE forums."Topic", forums."PublicForumCategory", forums."PublicForumRoleMember", forums."PublicForumImportRecord" CASCADE',
     );
-    parsed.searchParams.set('options', '-c search_path=forums,public');
+    // Keep forum tables off the search path to exercise schema-qualified reads.
+    parsed.searchParams.set('options', '-c search_path=public');
     const module = await Test.createTestingModule({ imports: [AppModule] })
       .overrideProvider(ConfigService)
       .useValue(
