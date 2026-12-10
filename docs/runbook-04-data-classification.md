@@ -1,5 +1,11 @@
 # forums-api-v6 — Data flow and classification
 
+## Personally identifiable information (PII)
+
+**Participation and moderation.** Posts associate an author handle with their text. Watches, read state and moderation records can identify individual members, and IP-ban records contain IP addresses. Private posts and imported or user-entered text may also contain contact details. [schema.prisma](../prisma/schema.prisma)
+
+**Notifications.** Watch delivery resolves eligible members’ email addresses. Keep recipient lists, moderation IPs, private post excerpts and member-specific reading history restricted, including during investigation of a missed notification. [forums-watch-notification.service.ts](../src/forums/forums-watch-notification.service.ts) · [forums-member-directory.service.ts](../src/forums/forums-member-directory.service.ts)
+
 ## Data in motion
 
 Resolve the effective topic and challenge context. Apply access, lock and moderation policy before persisting a post or topic change. After commit, identify eligible watchers and request notifications. An email failure needs separate reconciliation from the original post transaction.
