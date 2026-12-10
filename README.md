@@ -368,3 +368,7 @@ Docker builds run lint, unit tests, and compatibility checks.
 Run the PostgreSQL integration suites with `TZ=UTC`, matching the container;
 the importer compares timestamp-without-time-zone columns in UTC. Raw forum queries use the
 dedicated `forums` schema explicitly.
+
+## Production technical and security runbook
+
+[Service overview and runbook contents](docs/runbook-01-service-overview.md)
