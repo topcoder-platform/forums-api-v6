@@ -45,6 +45,10 @@ Top-level non-challenge topics may be created by human admins and scoped M2M cal
 
 Moderation management is exposed under `/v6/forums/moderation`. Human callers must have the case-insensitive `administrator` role; M2M callers must have `moderate:forums`. Human tokens do not gain moderation-route access from scopes alone, and M2M tokens do not gain access from roles alone. Challenge copilots do not gain moderation-endpoint access unless they are also administrators. Topic lock/unlock endpoints return `topicId`, `locked`, `lockedBy`, `lockedAt`, and `updatedAt`. Member and IP ban endpoints return the persisted ban row plus an `active` flag. Ban audit columns store the human administrator member id when available; M2M moderation stores null audit member ids. IP moderation accepts only exact bare IPv4 or IPv6 host values and rejects CIDR, wildcards, comma-delimited values, bracketed IPv6, host:port, quoted values, and invalid text.
 
+## Content safety
+
+Topic and post commands validate authored content before it is stored (VAPT 7.3 HTML injection and 7.7 stored XSS). Post and starter-post `content` is Markdown. Raw HTML is rejected with HTTP 400 except the exact tags the platform-ui editor emits: `<u>`, `<p>` / `<p align="left|center|right">`, `<span data-forum-size="12|14|16|18|20|24">`, `<br>`, and http(s)/mailto/email autolinks. This includes event-handler attributes, `<script>`, `<img>`, `<iframe>`, `<svg>`, and comments. Markup inside inline code spans and fenced code blocks is literal and allowed. Link and image destinations using `javascript:`, `vbscript:`, `data:`, or `livescript:` are rejected, including entity- or whitespace-obfuscated forms. Topic titles are plain text and may not contain HTML tags. Imported legacy content is not revalidated; clients must still render Markdown with output sanitization.
+
 ## Notifications
 
 Successful `POST /v6/forums/topics/:topicId/posts` commands publish a
