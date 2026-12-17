@@ -9,6 +9,10 @@ import {
   MinLength,
 } from 'class-validator';
 import { PostReactionType } from '../../../prisma/generated/client';
+import {
+  IsPlainForumText,
+  IsSafeForumMarkdown,
+} from './forum-content.validator';
 
 /**
  * Request body for creating a topic with its starter post.
@@ -26,11 +30,13 @@ export class CreateTopicDto {
   @IsString()
   @MinLength(1)
   @MaxLength(255)
+  @IsPlainForumText()
   title: string;
 
   @ApiProperty({ description: 'Markdown content for the starter post.' })
   @IsString()
   @MinLength(1)
+  @IsSafeForumMarkdown()
   content: string;
 
   @ApiPropertyOptional({
@@ -87,6 +93,7 @@ export class UpdateTopicDto {
   @IsString()
   @MinLength(1)
   @MaxLength(255)
+  @IsPlainForumText()
   title?: string;
 
   @ApiPropertyOptional({
@@ -120,6 +127,7 @@ export class CreatePostDto {
   @ApiProperty({ description: 'Markdown content for the post.' })
   @IsString()
   @MinLength(1)
+  @IsSafeForumMarkdown()
   content: string;
 
   @ApiPropertyOptional({
@@ -170,6 +178,7 @@ export class UpdatePostDto {
   @ApiProperty({ description: 'Updated markdown content for the post.' })
   @IsString()
   @MinLength(1)
+  @IsSafeForumMarkdown()
   content: string;
 }
 
