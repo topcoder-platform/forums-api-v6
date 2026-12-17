@@ -8,6 +8,7 @@ peerDependencyRules:
     - react
     - react-dom
 overrides:
+  semver@^7: 7.8.6
   cross-spawn@^7: 7.1.2
   brace-expansion@^1: 1.1.21
   fast-uri@^3: 3.1.9
